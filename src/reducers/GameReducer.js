@@ -1,5 +1,5 @@
 import { ActionTypes } from '../actions/GameActions';
-import { initialState } from '../state';
+import { initialState } from '../types';
 
 export const GameReducer = (state = initialState, action) => {
   switch (action.type) {

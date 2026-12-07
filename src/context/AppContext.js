@@ -1,6 +1,6 @@
 import React, { createContext, useReducer } from 'react';
 import { GameReducer } from '../reducers/GameReducer';
-import { initialState } from '../state';
+import { initialState } from '../types';
 
 export const AppContext = createContext();
 
