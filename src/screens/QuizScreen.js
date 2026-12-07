@@ -8,18 +8,55 @@ import {
 } from 'react-native';
 import { AppContext } from '../context/AppContext';
 import { loadQuestions } from '../services/TriviaApi';
-import { setCurrentQuestion, resetGame } from '../actions/GameActions';
+import {
+  setCurrentQuestion,
+  resetGame,
+  setTimeRemaining,
+} from '../actions/GameActions';
+import { initialState } from '../types';
+
+// Segundos por pergunta (definido no estado inicial, em types/index.js)
+const TIME_PER_QUESTION = initialState.timeRemaining;
 
 const QuizScreen = () => {
   // Lê o estado global (Flux) e o estado local deste ecrã
   const { state, dispatch } = useContext(AppContext);
-  const { questions, currentQuestionIndex, isLoading, error } = state;
+  const { questions, currentQuestionIndex, isLoading, error, timeRemaining } =
+    state;
   const [feedback, setFeedback] = useState('');
 
   // Corre uma vez ao abrir o ecrã: pede as perguntas à API
   useEffect(() => {
     loadQuestions(dispatch);
   }, [dispatch]);
+
+  // Relógio: a cada segundo tira 1 ao tempo; se chegar a 0 conta como errada
+  useEffect(() => {
+    const playing =
+      !isLoading && currentQuestionIndex < questions.length && feedback === '';
+    if (!playing) {
+      return;
+    }
+    if (timeRemaining <= 0) {
+      setFeedback(
+        'Tempo esgotado! Era: ' +
+          questions[currentQuestionIndex].correct_answer,
+      );
+      return;
+    }
+    const timer = setTimeout(
+      () => dispatch(setTimeRemaining(timeRemaining - 1)),
+      1000,
+    );
+    return () => clearTimeout(timer); // cancela se o ecrã mudar antes do segundo acabar
+  }, [
+    timeRemaining,
+    feedback,
+    isLoading,
+    questions,
+    currentQuestionIndex,
+    dispatch,
+  ]);
 
   // Enquanto espera pela API, ou se correr mal
   if (isLoading) {
@@ -81,18 +118,37 @@ const QuizScreen = () => {
     }
   };
 
-  // Avança: a Action muda o índice no estado e o ecrã mostra a pergunta seguinte
+  // Avança: muda o índice e repõe o tempo no estado (duas Actions)
   const nextQuestion = () => {
     setFeedback('');
+    dispatch(setTimeRemaining(TIME_PER_QUESTION));
     dispatch(setCurrentQuestion(currentQuestionIndex + 1));
   };
+
+  // Barra do tempo: largura em % do tempo que falta, vermelha nos últimos 5 s
+  const timePercent = (timeRemaining / TIME_PER_QUESTION) * 100;
+  const timeColor = timeRemaining <= 5 ? '#ff7675' : '#00b894';
 
   // O que aparece no ecrã
   return (
     <View style={styles.container}>
-      <Text style={styles.counter}>
-        Pergunta {currentQuestionIndex + 1} de {questions.length}
-      </Text>
+      <View style={styles.topRow}>
+        <Text style={styles.counter}>
+          Pergunta {currentQuestionIndex + 1} de {questions.length}
+        </Text>
+        <Text style={[styles.counter, { color: timeColor }]}>
+          {timeRemaining}s
+        </Text>
+      </View>
+      <View style={styles.timerBar}>
+        <View
+          style={[
+            styles.timerFill,
+            { width: `${timePercent}%`, backgroundColor: timeColor },
+          ]}
+        />
+      </View>
+
       <Text style={styles.category}>{question.category}</Text>
       <Text style={styles.question}>{question.question}</Text>
       {answers.map(answer => (
@@ -121,7 +177,16 @@ const styles = StyleSheet.create({
     padding: 20,
     backgroundColor: '#1e1e2e',
   },
+  topRow: { flexDirection: 'row', justifyContent: 'space-between' },
   counter: { color: '#aaaaaa', fontSize: 14, marginBottom: 6 },
+  timerBar: {
+    height: 8,
+    backgroundColor: '#2d2d44',
+    borderRadius: 4,
+    marginBottom: 20,
+    overflow: 'hidden',
+  },
+  timerFill: { height: '100%', borderRadius: 4 },
   category: {
     color: '#a29bfe',
     fontSize: 14,
