@@ -3,6 +3,11 @@ import { initialState } from '../types';
 
 export const GameReducer = (state = initialState, action) => {
   switch (action.type) {
+    case ActionTypes.SET_GAME_STARTED:
+      return {
+        ...state,
+        gameStarted: action.payload,
+      };
     case ActionTypes.SET_PLAYERS:
       return {
         ...state,
