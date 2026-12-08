@@ -1,4 +1,5 @@
 export const ActionTypes = {
+  SET_GAME_STARTED: 'SET_GAME_STARTED',
   SET_PLAYERS: 'SET_PLAYERS',
   SET_QUESTIONS: 'SET_QUESTIONS',
   SET_CATEGORY: 'SET_CATEGORY',
@@ -10,6 +11,10 @@ export const ActionTypes = {
   SET_ERROR: 'SET_ERROR',
   RESET_GAME: 'RESET_GAME',
 };
+export const setGameStarted = isStarted => ({
+  type: ActionTypes.SET_GAME_STARTED,
+  payload: isStarted,
+});
 
 export const setPlayers = players => ({
   type: ActionTypes.SET_PLAYERS,
