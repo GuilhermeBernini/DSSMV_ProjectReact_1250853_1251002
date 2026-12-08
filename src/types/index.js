@@ -2,6 +2,7 @@
 
 //initialState->Representa o estado inicial da aplicação
 export const initialState = {
+  gameStarted: false,
   players: [],
   questions: [],
 
